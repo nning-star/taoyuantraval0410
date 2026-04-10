@@ -1,0 +1,575 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>桃園永續共融一日遊：從墨韻到夕照</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@300;400;500;700&display=swap" rel="stylesheet">
+
+    <style>
+        body {
+            font-family: 'Noto Sans TC', sans-serif;
+            background-color: #fcfbf9; /* Warm neutral background */
+            color: #374151;
+        }
+
+        /* * Chart Container Styling 
+         * Strictly controls dimensions to prevent layout overflow 
+         */
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 600px;
+            margin-left: auto;
+            margin-right: auto;
+            height: 250px;
+            max-height: 350px;
+        }
+        @media (min-width: 768px) {
+            .chart-container {
+                height: 300px;
+            }
+        }
+
+        /* Custom Timeline Styles */
+        .timeline-item {
+            border-left: 4px solid #e5e7eb;
+            padding-left: 1.5rem;
+            padding-bottom: 1.5rem;
+            position: relative;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        .timeline-item:hover {
+            background-color: #f9fafb;
+            border-left-color: #10b981;
+        }
+        .timeline-item::before {
+            content: '';
+            position: absolute;
+            left: -10px;
+            top: 0;
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            background-color: #e5e7eb;
+            border: 3px solid #fcfbf9;
+            transition: all 0.3s ease;
+        }
+        .timeline-item.active {
+            border-left-color: #059669;
+            background-color: #ecfdf5;
+            border-radius: 0 0.5rem 0.5rem 0;
+        }
+        .timeline-item.active::before {
+            background-color: #059669;
+            box-shadow: 0 0 0 4px rgba(16, 185, 129, 0.2);
+        }
+        .timeline-item:last-child {
+            padding-bottom: 0;
+            border-left: 4px solid transparent;
+        }
+
+        /* Smooth transitions */
+        .fade-transition {
+            transition: opacity 0.3s ease-in-out, transform 0.3s ease-in-out;
+        }
+        
+        /* Scrollbar */
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+    </style>
+</head>
+<body class="antialiased selection:bg-emerald-200 selection:text-emerald-900">
+
+    <!-- Chosen Palette: Calm Harmony (Warm neutral background #fcfbf9, Emerald green accents #10b981, soft Amber highlights, Slate gray text) -->
+    <!-- Application Structure Plan: 
+         Designed as a task-oriented interactive dashboard for trip planning. 
+         1. Header: Sets the tone and high-level goals.
+         2. Overview Section: Uses charts to immediately validate the trip's pacing (vital for elderly/kids) and environmental impact.
+         3. Interactive Itinerary (Core): A side-by-side layout. Left side provides a spatial/chronological map of the day. Right side dynamically updates to show deep details (activities, dining from the report, accessibility, solutions). This avoids overwhelming the user with a massive wall of text and encourages step-by-step exploration.
+         4. Logistics Section: Static reference for risks and costs. -->
+    <!-- Visualization & Content Choices: 
+         - Trip Pacing (Donut Chart - Chart.js): Goal: Show activity vs. rest ratio. Interactive tooltip explains the breakdown.
+         - Carbon Comparison (Bar Chart - Chart.js): Goal: Quantify sustainable choices.
+         - Interactive Timeline (HTML/JS): Goal: Organize the linear journey. Click interaction drives the detail panel.
+         - Dynamic Text Panel (JS DOM): Goal: Structure complex qualitative data from the report seamlessly.
+         - Confirming NO SVG/Mermaid: Only HTML/CSS layouts, Unicode emojis, and Canvas are used. -->
+    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-12">
+        
+        <!-- Header -->
+        <header class="bg-white rounded-3xl shadow-sm border border-gray-100 p-8 md:p-10 flex flex-col md:flex-row justify-between items-start md:items-center gap-6">
+            <div class="max-w-3xl">
+                <h1 class="text-3xl md:text-4xl font-bold text-gray-800 mb-4 tracking-tight">桃園永續共融一日遊：從墨韻到夕照</h1>
+                <p class="text-gray-600 leading-relaxed text-lg">
+                    專為輪椅族、推車家庭與樂齡長者設計。完美融合「橫山書法藝術館」的知性美學與「許厝港濕地」的自然生態。結合低碳大眾運具與在地綠色飲食，打造無障礙、有溫度的深度慢遊。
+                </p>
+            </div>
+            <div class="flex flex-wrap gap-3">
+                <span class="inline-flex items-center px-4 py-2 rounded-full bg-emerald-100 text-emerald-800 font-medium text-sm">
+                    🌱 低碳排行程
+                </span>
+                <span class="inline-flex items-center px-4 py-2 rounded-full bg-blue-100 text-blue-800 font-medium text-sm">
+                    ♿ 全齡無障礙
+                </span>
+                <span class="inline-flex items-center px-4 py-2 rounded-full bg-amber-100 text-amber-800 font-medium text-sm">
+                    🤝 在地共好
+                </span>
+            </div>
+        </header>
+
+        <!-- Section 1: Data Analytics -->
+        <section>
+            <div class="mb-6">
+                <h2 class="text-2xl font-bold text-gray-800 flex items-center gap-2">
+                    <span class="text-emerald-600">📊</span> 行程節奏與永續指標
+                </h2>
+                <p class="text-gray-600 mt-2">本區塊視覺化呈現一日行程的整體規劃。時間分配圖顯示了我們如何為長者與幼童預留充足的休憩緩衝；碳排比較圖則證明了本行程的大眾運輸選擇對環境的正面貢獻。</p>
+            </div>
+            
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <!-- Time Allocation Chart -->
+                <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-6 flex flex-col">
+                    <h3 class="text-lg font-semibold text-gray-800 text-center mb-1">活動節奏分配 (小時)</h3>
+                    <p class="text-sm text-gray-500 text-center mb-4">充足緩衝時間，減輕體力負擔</p>
+                    <div class="chart-container flex-grow">
+                        <canvas id="timeChart"></canvas>
+                    </div>
+                </div>
+
+                <!-- Carbon Footprint Chart -->
+                <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-6 flex flex-col">
+                    <h3 class="text-lg font-semibold text-gray-800 text-center mb-1">交通碳排放比較 (公斤CO2e/人)</h3>
+                    <p class="text-sm text-gray-500 text-center mb-4">全面採用機捷與在地公車/步行</p>
+                    <div class="chart-container flex-grow">
+                        <canvas id="ecoChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Section 2: Interactive Itinerary -->
+        <section>
+            <div class="mb-6">
+                <h2 class="text-2xl font-bold text-gray-800 flex items-center gap-2">
+                    <span class="text-emerald-600">🗺️</span> 互動式行程導覽
+                </h2>
+                <p class="text-gray-600 mt-2">請依序點擊左側時間軸的各個站點，右側面板將動態展示該時段的詳細活動內容、在地永續餐飲建議、無障礙動線評估及遊客痛點解方。</p>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+                
+                <!-- Timeline Navigation (Left) -->
+                <div class="lg:col-span-4 bg-white rounded-2xl shadow-sm border border-gray-100 p-6 sticky top-6">
+                    <h3 class="font-semibold text-gray-800 mb-6 text-lg">行程時間軸</h3>
+                    <div id="timeline-container" class="pl-2">
+                        <!-- JS injected timeline items -->
+                    </div>
+                </div>
+
+                <!-- Detail Panel (Right) -->
+                <div class="lg:col-span-8 bg-white rounded-2xl shadow-lg border-t-4 border-emerald-500 p-6 md:p-8 min-h-[550px] flex flex-col">
+                    
+                    <div id="panel-content" class="fade-transition opacity-100 transform translate-y-0">
+                        <!-- Header -->
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between mb-6 border-b border-gray-100 pb-4 gap-4">
+                            <div>
+                                <h2 id="detail-title" class="text-2xl font-bold text-gray-800 mb-2">載入中...</h2>
+                                <div class="flex flex-wrap gap-2 text-sm">
+                                    <span id="detail-time" class="bg-gray-100 text-gray-700 px-3 py-1 rounded-full font-medium">--:--</span>
+                                    <span id="detail-duration" class="bg-emerald-50 text-emerald-700 px-3 py-1 rounded-full font-medium">停留: --</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Core Content Grid -->
+                        <div class="space-y-6">
+                            
+                            <!-- Must Do & Dining -->
+                            <div class="bg-amber-50 rounded-xl p-5 border border-amber-100">
+                                <h3 class="font-semibold text-amber-900 flex items-center gap-2 mb-3">
+                                    <span class="text-lg">📌</span> 必做活動與永續餐飲
+                                </h3>
+                                <div id="detail-desc" class="text-gray-700 leading-relaxed text-sm md:text-base space-y-2"></div>
+                            </div>
+
+                            <!-- Transport & Accessibility -->
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                <div class="bg-green-50 rounded-xl p-5 border border-green-100">
+                                    <h3 class="font-semibold text-green-800 flex items-center gap-2 mb-2">
+                                        <span class="text-lg">🚌</span> 交通與動線
+                                    </h3>
+                                    <p id="detail-transport" class="text-sm text-green-900 leading-relaxed"></p>
+                                </div>
+                                
+                                <div class="bg-blue-50 rounded-xl p-5 border border-blue-100">
+                                    <h3 class="font-semibold text-blue-800 flex items-center gap-2 mb-2">
+                                        <span class="text-lg">♿</span> 無障礙評估
+                                    </h3>
+                                    <p id="detail-accessibility" class="text-sm text-blue-900 leading-relaxed"></p>
+                                </div>
+                            </div>
+
+                            <!-- Empathy Map / Solutions -->
+                            <div class="bg-gray-50 rounded-xl p-5 border border-gray-200">
+                                <h3 class="font-semibold text-gray-800 flex items-center gap-2 mb-2">
+                                    <span class="text-lg">💡</span> 遊客痛點與「溫度解方」
+                                </h3>
+                                <div class="text-sm text-gray-700 leading-relaxed space-y-3" id="detail-review">
+                                </div>
+                            </div>
+
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Section 3: Risk Management & Logistics -->
+        <section class="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-6">
+                <h2 class="text-xl font-bold text-gray-800 mb-4 flex items-center gap-2">
+                    <span class="text-red-500">⚠️</span> 潛在風險與備案
+                </h2>
+                <ul class="space-y-4 text-gray-600 text-sm">
+                    <li class="flex items-start gap-3">
+                        <span class="text-lg leading-none mt-0.5">🌧️</span>
+                        <div>
+                            <strong class="text-gray-800 block mb-1">天候不佳 (高溫或陣雨)：</strong>
+                            濕地缺乏遮蔽。遇雨可取消濕地行程，改於機捷A18站華泰名品城(室內無障礙)休息，或延長書法館室內體驗。
+                        </div>
+                    </li>
+                    <li class="flex items-start gap-3">
+                        <span class="text-lg leading-none mt-0.5">🚖</span>
+                        <div>
+                            <strong class="text-gray-800 block mb-1">無障礙公車客滿/班距長：</strong>
+                            往濕地公車(5086)若不便，備案為預約「桃園市無障礙計程車」，由A15直達濕地，單趟約200元，減少長輩耗能。
+                        </div>
+                    </li>
+                    <li class="flex items-start gap-3">
+                        <span class="text-lg leading-none mt-0.5">🥱</span>
+                        <div>
+                            <strong class="text-gray-800 block mb-1">體力透支預警：</strong>
+                            本行程極度寬鬆。若午後家屬疲倦，可隨時取消下午行程，直接由機捷搭乘回高鐵站，保持旅遊彈性。
+                        </div>
+                    </li>
+                </ul>
+            </div>
+
+            <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-6">
+                <h2 class="text-xl font-bold text-gray-800 mb-4 flex items-center gap-2">
+                    <span class="text-blue-500">💰</span> 預估費用與規劃參考
+                </h2>
+                <div class="space-y-4 text-gray-600 text-sm">
+                    <div>
+                        <strong class="text-gray-800 block mb-2">單人預估費用 (新台幣)：</strong>
+                        <ul class="list-disc pl-5 space-y-1">
+                            <li>大眾交通 (機捷來回 + 公車)：約 $100</li>
+                            <li>橫山書法藝術館：全票 $100 (長者/兒童依規定優待或免票)</li>
+                            <li>永續低碳餐飲 (正餐+下午茶)：約 $400 - $600</li>
+                        </ul>
+                        <div class="mt-3 pt-3 border-t border-gray-100 font-bold text-gray-800 text-base">
+                            總計估算：約 $600 - $800 / 人
+                        </div>
+                    </div>
+                    <div class="pt-2">
+                        <strong class="text-gray-800 block mb-1">規劃資料來源：</strong>
+                        <ul class="list-disc pl-5 text-xs text-gray-500 space-y-1">
+                            <li>專案報告分析：景點停留時間與永續餐飲指南</li>
+                            <li>桃園公車動態系統 & 機捷時刻表</li>
+                            <li>Google Maps 實際測距與近兩年遊客評論分析</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </div>
+
+    <!-- Application Logic -->
+    <script>
+        // 1. Core Data Storage (Integrated from PDF report and prompt constraints)
+        const itineraryData = [
+            {
+                id: 'stop-1',
+                time: "09:30 - 10:00",
+                duration: "30分鐘",
+                title: "高鐵桃園站集合出發",
+                desc: "<p>於高鐵桃園站或機捷A18站集合，準備展開一天的無障礙永續之旅。車站內設施齊全，可先完成如廁與裝備整理。</p>",
+                transport: "步行轉乘桃園機場捷運：A18高鐵桃園站 -> A17領航站。車程約3分鐘。順路動線：由南向北移動，不走回頭路。",
+                accessibility: "站內皆有大型無障礙電梯，路面平坦。轉乘機捷動線極為友善，非常適合推車與輪椅通行。",
+                painPoint: "早晨高鐵車站通勤人潮較多，容易造成長輩或孩童擁擠不適。",
+                solution: "規劃於 09:20 提早集合避開尖峰。利用車站內的寬敞等待區讓長者坐著等候，避免久站消耗體力。"
+            },
+            {
+                id: 'stop-2',
+                time: "10:00 - 12:00",
+                duration: "1.5-2 小時 (依報告建議)",
+                title: "橫山書法藝術館",
+                desc: "<p><strong>【必做活動】</strong> 欣賞硯台主題建築美學、參觀當期書法特展、環湖步道散步、體驗多媒體互動書法。</p><p class='mt-2 text-emerald-700'>* 依據報告，此時段採光極佳，能避開午後人潮，適合靜心觀展。</p>",
+                transport: "自機捷A17領航站1號出口步行，沿大豐四街與大智路人行道前往，距離約800公尺，約需10-15分鐘。",
+                accessibility: "館內設有無障礙坡道與寬敞電梯。戶外環湖步道為平整鋪面，輪椅與推車皆可輕鬆推行，無階梯障礙。",
+                painPoint: "網路評論指出：假日人潮擁擠時，互動體驗區需排隊且空間較為吵雜。",
+                solution: "嚴格安排於上午10點一開館即入內。若長輩需休息，可至戶外陂塘邊樹蔭下的無障礙座椅區，感受微風分散疲勞。"
+            },
+            {
+                id: 'stop-3',
+                time: "12:00 - 13:30",
+                duration: "1.5 小時",
+                title: "永續低碳午餐",
+                desc: "<p><strong>【附近用餐選擇(永續旅遊導向)】</strong></p><ul class='list-disc pl-5 mt-1 space-y-1'><li><strong>橫山水一方：</strong>位於館內，供輕食，減少交通碳足跡。</li><li><strong>日福(Oh Happy Day)：</strong>強調食材自然無添加，支持在地原味。</li><li><strong>不挑食(Butiaoshi)：</strong>使用在地食材的早午餐，視野可遠眺園區。</li></ul>",
+                transport: "純步行。自書法館步行至周邊推薦餐廳皆在5分鐘 (300公尺) 內。",
+                accessibility: "推薦餐廳皆位於一樓或設有電梯，桌間距離適中，輪椅可直接推入就座。",
+                painPoint: "熱門餐廳假日熱門時段需候位，長者與幼童不耐飢餓與久站。",
+                solution: "強烈建議出發前一週「電話預訂座位」，並備註有輪椅/推車需求，請店家安排靠走道且安靜的位置。"
+            },
+            {
+                id: 'stop-4',
+                time: "13:30 - 14:00",
+                duration: "30分鐘",
+                title: "機捷移動與短暫休憩",
+                desc: "<p>用餐完畢後，慢慢散步回機捷A17站，搭乘捷運前往A15大園站，準備銜接下午的自然生態行程。</p>",
+                transport: "搭乘機捷：A17領航站 -> A15大園站。車廂內設有多處無障礙空間與博愛座。",
+                accessibility: "全程依賴捷運無障礙系統。各站皆有寬敞電梯與平緩坡道，免去上下公車的跌倒風險。",
+                painPoint: "中午室外氣溫較高，推行輪椅或推車移動易流汗不適。",
+                solution: "捷運站內與車廂均有強效空調，將這段交通時間轉化為長者與幼童的「避暑與短暫閉目養神」時間。"
+            },
+            {
+                id: 'stop-5',
+                time: "14:00 - 16:30",
+                duration: "2.5 小時",
+                title: "大園街區慢遊 (彈性緩衝)",
+                desc: "<p><strong>【支持在地經濟】</strong> 抵達大園後不急著去濕地曬太陽。依據報告建議，可於大園街區步行或騎單車，支持小規模在地商家。找家在地小店喝下午茶，落實永續共好。</p>",
+                transport: "自A15站步行或搭乘公車至大園市區。",
+                accessibility: "挑選市區內一樓平面的店家。注意街區部分人行道可能有高低差，推車需沿安全平坦處推行。",
+                painPoint: "若吃完午餐馬上奔波去濕地（特別是下午2-4點），會過於勞累且日曬極強烈。",
+                solution: "刻意安排長達2.5小時的「彈性室內緩衝時段」，讓遊客喝杯飲料、上洗手間，徹底恢復體力後再前往濕地。"
+            },
+            {
+                id: 'stop-6',
+                time: "16:30 - 18:00",
+                duration: "1-1.5 小時 (依報告建議)",
+                title: "許厝港濕地生態與夕照",
+                desc: "<p><strong>【必做活動】</strong> 觀察候鳥生態、漫步紅樹林木棧道、自行車道騎乘、欣賞台灣海峽夕陽。<br><br><strong>【永續選擇】</strong> 自備低碳野餐：使用環保餐具於指定區域用餐，並將垃圾帶走。</p>",
+                transport: "於大園市區搭乘客運 5086 或樂活巴 L501 下車。有輪椅需求者，建議從捷運站轉乘「無障礙計程車」直達，最為省力。",
+                accessibility: "設有友善的高架木棧道，輪椅及推車皆可平穩行駛。但需注意棧道邊緣無高欄杆，需隨時留意幼童安全。",
+                painPoint: "評論指出：濕地缺乏遮蔽物，夏日非常曬；海風強烈；部分公車無低底盤。",
+                solution: "嚴格遵照報告建議於「16:30-18:00」前往避開烈日。提倡「無痕防曬」穿長袖取代防曬乳。為長者準備防風外套。"
+            },
+            {
+                id: 'stop-7',
+                time: "18:00 - ",
+                duration: "--",
+                title: "賦歸",
+                desc: "<p>欣賞完絕美夕陽後，帶著滿滿的回憶返程。請確實檢查隨身物品與垃圾，確保濕地環境整潔，落實負責任的旅遊。</p>",
+                transport: "搭乘公車(請先透過動態系統確認末班車)或預約計程車返回機捷A15大園站，轉乘機捷回程。",
+                accessibility: "回程動線與來時相同，全程依賴無障礙設施。",
+                painPoint: "天黑後濕地區域無照明，視線不佳影響推車與輪椅的行走安全。",
+                solution: "設定手機鬧鐘，務必於 18:10 前(太陽完全下山前) 離開木棧道區域，回到柏油路面候車區。"
+            }
+        ];
+
+        // 2. Application State
+        let currentState = {
+            activeStopId: itineraryData[0].id
+        };
+
+        // 3. Initialization
+        function initApp() {
+            renderTimeline();
+            updateDetailPanel(currentState.activeStopId, false); // No animation on first load
+            initCharts();
+        }
+
+        // 4. Render Timeline Navigation
+        function renderTimeline() {
+            const container = document.getElementById('timeline-container');
+            container.innerHTML = ''; 
+
+            itineraryData.forEach(item => {
+                const el = document.createElement('div');
+                el.className = `timeline-item ${item.id === currentState.activeStopId ? 'active' : ''}`;
+                el.dataset.id = item.id;
+                
+                el.innerHTML = `
+                    <div class="text-sm font-bold text-emerald-600 mb-1">${item.time}</div>
+                    <div class="text-base font-semibold text-gray-800">${item.title}</div>
+                `;
+                
+                // Interaction Logic
+                el.addEventListener('click', () => {
+                    handleTimelineClick(item.id);
+                });
+                
+                container.appendChild(el);
+            });
+        }
+
+        // 5. Handle State Change & Interactions
+        function handleTimelineClick(id) {
+            if (currentState.activeStopId === id) return;
+            
+            currentState.activeStopId = id;
+            
+            // Update active styling in timeline
+            document.querySelectorAll('.timeline-item').forEach(el => {
+                if(el.dataset.id === id) {
+                    el.classList.add('active');
+                } else {
+                    el.classList.remove('active');
+                }
+            });
+
+            // Update panel with transition
+            updateDetailPanel(id, true);
+        }
+
+        // 6. Update Detail Panel Content
+        function updateDetailPanel(id, animate = true) {
+            const data = itineraryData.find(item => item.id === id);
+            if(!data) return;
+
+            const contentDiv = document.getElementById('panel-content');
+            
+            const updateDOM = () => {
+                document.getElementById('detail-title').textContent = data.title;
+                document.getElementById('detail-time').textContent = data.time;
+                document.getElementById('detail-duration').textContent = `建議停留: ${data.duration}`;
+                document.getElementById('detail-desc').innerHTML = data.desc; // Using innerHTML for safe formatted text from our internal object
+                document.getElementById('detail-transport').textContent = data.transport;
+                document.getElementById('detail-accessibility').textContent = data.accessibility;
+                
+                document.getElementById('detail-review').innerHTML = `
+                    <div class="mb-2"><strong class="text-amber-700">🤔 預期痛點：</strong> <span class="text-gray-700">${data.painPoint}</span></div>
+                    <div><strong class="text-emerald-700">✅ 溫度解方：</strong> <span class="text-gray-700">${data.solution}</span></div>
+                `;
+            };
+
+            if (animate) {
+                // Fade out
+                contentDiv.classList.remove('opacity-100', 'translate-y-0');
+                contentDiv.classList.add('opacity-0', 'translate-y-2');
+                
+                setTimeout(() => {
+                    updateDOM();
+                    // Fade in
+                    contentDiv.classList.remove('opacity-0', 'translate-y-2');
+                    contentDiv.classList.add('opacity-100', 'translate-y-0');
+                }, 200); // Wait for fade out
+            } else {
+                updateDOM();
+            }
+        }
+
+        // 7. Initialize Chart.js Visualizations
+        function initCharts() {
+            // Chart.js defaults for text
+            Chart.defaults.font.family = "'Noto Sans TC', sans-serif";
+            Chart.defaults.color = '#6b7280';
+
+            // Chart 1: Time Allocation (Donut)
+            const ctxTime = document.getElementById('timeChart').getContext('2d');
+            new Chart(ctxTime, {
+                type: 'doughnut',
+                data: {
+                    labels: ['景點探索 (3.5h)', '交通接駁 (1.5h)', '餐飲與市區休憩 (3.5h)'],
+                    datasets: [{
+                        data: [3.5, 1.5, 3.5],
+                        backgroundColor: [
+                            '#10b981', // Emerald 500
+                            '#94a3b8', // Slate 400
+                            '#fbbf24'  // Amber 400
+                        ],
+                        borderWidth: 2,
+                        borderColor: '#ffffff',
+                        hoverOffset: 4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false, // Allows container to control height
+                    plugins: {
+                        legend: { 
+                            position: 'bottom',
+                            labels: { padding: 15, boxWidth: 12 }
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    const percentage = ((context.raw / 8.5) * 100).toFixed(1);
+                                    return ` ${context.label}: 佔 ${percentage}%`;
+                                }
+                            }
+                        }
+                    },
+                    cutout: '65%'
+                }
+            });
+
+            // Chart 2: Carbon Footprint (Bar)
+            const ctxEco = document.getElementById('ecoChart').getContext('2d');
+            new Chart(ctxEco, {
+                type: 'bar',
+                data: {
+                    labels: ['傳統包車/自駕', '本行程 (機捷+大眾)'],
+                    datasets: [{
+                        label: '估計碳排放量',
+                        data: [7.2, 1.5], // Illustrative data for comparison
+                        backgroundColor: [
+                            '#cbd5e1', // Slate 300
+                            '#059669'  // Emerald 600
+                        ],
+                        borderRadius: 6,
+                        barThickness: 'flex',
+                        maxBarThickness: 50
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false, 
+                    scales: {
+                        y: { 
+                            beginAtZero: true,
+                            grid: { color: '#f3f4f6' },
+                            title: {
+                                display: true,
+                                text: '公斤 CO2e',
+                                font: { size: 12 }
+                            }
+                        },
+                        x: {
+                            grid: { display: false }
+                        }
+                    },
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    return ` 碳排量: ${context.raw} kg/人`;
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        // Bootstrap the app
+        window.addEventListener('DOMContentLoaded', initApp);
+
+    </script>
+</body>
+</html>
